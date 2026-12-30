@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" aria-label="Navkar Advanced Neurorehab Logo">
+  <!-- Seated figure head -->
+  <circle cx="46" cy="21" r="5.5" fill="#1e3a4c"/>
+  <!-- Helper figure head -->
+  <circle cx="77" cy="24" r="5.5" fill="#1e3a4c"/>
+  <!-- Green seated figure reaching up -->
+  <path d="M58 14 C52 24, 42 29, 39 36 C36 43, 45 48, 53 54 C56 57, 57 62, 57 68 C53 60, 44 55, 36 49 C29 44, 31 33, 39 27 C47 22, 53 18, 58 14 Z" fill="#89b846"/>
+  <!-- Wheelchair backrest & seat -->
+  <path d="M27 39 L30 57 L47 57" stroke="#1f2933" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Wheelchair wheel -->
+  <circle cx="33" cy="68" r="15" stroke="#1f2933" stroke-width="4.2"/>
+  <circle cx="33" cy="68" r="9.5" stroke="#1f2933" stroke-width="1.5" opacity="0.45"/>
+  <!-- Sky-blue standing helper figure -->
+  <path d="M59 14 C64 23, 72 30, 79 39 C84 46, 84 55, 81 62 C79 53, 76 48, 72 47 C72 58, 73 70, 74 82 L67 82 C66 72, 65 65, 64 60 C63 65, 62 72, 61 82 L55 82 C56 68, 57 54, 59 41 C59 33, 58 23, 59 14 Z" fill="#77b1cc"/>
+</svg>

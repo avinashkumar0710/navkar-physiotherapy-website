@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clinic Admin Panel | Navkar Physiotherapy Raipur</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="images/navkar_logo_mark.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="topbar">
+    <div class="container topbar-inner">
+      <span>Admin &amp; Reception Backend Control &bull; Navkar Physiotherapy, Raipur</span>
+      <div class="topbar-links">
+        <a href="live-status.html">View Front Dashboard &rarr;</a>
+        <a href="index.html">Main Website</a>
+      </div>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand">
+        <div class="brand-mark"><img src="images/navkar_logo_mark.svg" alt="Navkar Physiotherapy Logo"></div>
+        <div class="brand-text">
+          <strong>Navkar Admin Panel</strong>
+          <span>Backend Queue &amp; Doctor Control</span>
+        </div>
+      </a>
+      <button class="menu-toggle" aria-label="Toggle navigation">Menu</button>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="live-status.html">Front Dashboard</a></li>
+        <li><a href="admin.html" class="active">Admin Panel</a></li>
+        <li><a href="contact.html" class="nav-cta">Booking Page</a></li>
+      </ul>
+    </div>
+  </header>
+
+  <section class="page-header">
+    <div class="container" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;">
+      <div>
+        <h1>Clinic Admin &amp; Backend Control Panel</h1>
+        <p>Control doctor arrival/departure status, clinic timings, appointment limits, phone/walk-in bookings, and live patient queue.</p>
+      </div>
+      <a href="live-status.html" class="btn btn-outline" style="background-color:transparent;color:#ffffff;border-color:rgba(255,255,255,0.55);">Open Front Dashboard &rarr;</a>
+    </div>
+  </section>
+
+  <main id="admin-dashboard-root">
+    <section class="section">
+      <div class="container">
+        <div class="card">
+          <span class="section-label">Staff Authentication</span>
+          <h3>Unlock Clinic Backend Controls</h3>
+          <p style="margin-bottom:16px;">Enter the staff PIN to manage doctors, timings, appointment caps, and today's patient queue. (Demo PIN: <code>1234</code>)</p>
+
+          <form id="staff-unlock-form" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            <input type="password" id="staff-pin" placeholder="Enter Admin PIN (1234)" required class="admin-input" style="width:220px;">
+            <button type="submit" class="btn btn-primary btn-sm">Unlock Admin Panel</button>
+            <span id="staff-pin-error" style="display:none;color:#b91c1c;font-size:0.88rem;font-weight:600;">Invalid PIN (try 1234)</span>
+          </form>
+
+          <div id="staff-panel" style="display:none;margin-top:24px;border-top:1px solid var(--border);padding-top:24px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px;">
+              <div>
+                <span class="section-label" style="margin-bottom:2px;">1. Doctor Presence, Timings &amp; Limits</span>
+                <h3>Doctor Session Controls</h3>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" onclick="resetDemoData()">Reset Default Data</button>
+            </div>
+
+            <div class="grid-3">
+              <div class="card" style="background:var(--bg);">
+                <h4>Dr. Akash Chopra</h4>
+                <p style="font-size:0.8rem;margin-bottom:8px;">Priyadarshini Nagar Centre</p>
+                <span id="admin-branch1-badge" class="status-badge status-badge--open">Loading...</span>
+                <div class="staff-controls">
+                  <button type="button" class="btn btn-outline btn-sm" onclick="updateClinicStatus('branch1','open','Doctor Reached — In Clinic',15)">Reached</button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="updateClinicStatus('branch1','late','Doctor Not Reached Yet',25)">Not Reached</button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="updateClinicStatus('branch1','closed','Doctor Left for Day',0)">Left</button>
+                  <button type="button" class="btn btn-primary btn-sm" onclick="advanceToken('branch1')">Next Patient (+1)</button>
+                </div>
+                <div style="margin-top:14px;display:grid;gap:8px;">
+                  <div style="display:flex;gap:8px;">
+                    <input type="text" id="branch1-arrives-input" class="admin-input" placeholder="Comes (e.g. 5:30 PM)">
+                    <input type="text" id="branch1-leaves-input" class="admin-input" placeholder="Goes (e.g. 8:30 PM)">
+                  </div>
+                  <div style="display:flex;gap:8px;">
+                    <input type="number" id="branch1-max-input" min="1" max="100" class="admin-input" placeholder="Max Appts">
+                    <button type="button" class="btn btn-primary btn-sm" style="white-space:nowrap;" onclick="saveDoctorSchedule('branch1')">Save Time &amp; Limit</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card" style="background:var(--bg);">
+                <h4>Dr. Pooja Chopra Jain</h4>
+                <p style="font-size:0.8rem;margin-bottom:8px;">Shailendra Nagar Neurorehab</p>
+                <span id="admin-branch2-badge" class="status-badge status-badge--open">Loading...</span>
+                <div class="staff-controls">
+                  <button type="button" class="btn btn-outline btn-sm" onclick="updateClinicStatus('branch2','open','Doctor Reached — In Clinic',10)">Reached</button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="updateClinicStatus('branch2','late','Doctor Not Reached Yet',20)">Not Reached</button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="updateClinicStatus('branch2','closed','Doctor Left for Day',0)">Left</button>
+                  <button type="button" class="btn btn-primary btn-sm" onclick="advanceToken('branch2')">Next Patient (+1)</button>
+                </div>
+                <div style="margin-top:14px;display:grid;gap:8px;">
+                  <div style="display:flex;gap:8px;">
+                    <input type="text" id="branch2-arrives-input" class="admin-input" placeholder="Comes (e.g. 5:00 PM)">
+                    <input type="text" id="branch2-leaves-input" class="admin-input" placeholder="Goes (e.g. 8:00 PM)">
+                  </div>
+                  <div style="display:flex;gap:8px;">
+                    <input type="number" id="branch2-max-input" min="1" max="100" class="admin-input" placeholder="Max Appts">
+                    <button type="button" class="btn btn-primary btn-sm" style="white-space:nowrap;" onclick="saveDoctorSchedule('branch2')">Save Time &amp; Limit</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card" style="background:var(--bg);">
+                <h4>Dr. Rajesh Jain</h4>
+                <p style="font-size:0.8rem;margin-bottom:8px;">Navkar Hospital (Brain &amp; Spine)</p>
+                <span id="admin-branch3-badge" class="status-badge status-badge--late">Loading...</span>
+                <div class="staff-controls">
+                  <button type="button" class="btn btn-outline btn-sm" onclick="updateClinicStatus('branch3','open','Doctor Reached — In Clinic',20)">Reached</button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="updateClinicStatus('branch3','late','Doctor Not Reached Yet',25)">Not Reached</button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="updateClinicStatus('branch3','closed','Doctor Left for Day',0)">Left</button>
+                  <button type="button" class="btn btn-primary btn-sm" onclick="advanceToken('branch3')">Next Patient (+1)</button>
+                </div>
+                <div style="margin-top:14px;display:grid;gap:8px;">
+                  <div style="display:flex;gap:8px;">
+                    <input type="text" id="branch3-arrives-input" class="admin-input" placeholder="Comes (e.g. 6:00 PM)">
+                    <input type="text" id="branch3-leaves-input" class="admin-input" placeholder="Goes (e.g. 8:00 PM)">
+                  </div>
+                  <div style="display:flex;gap:8px;">
+                    <input type="number" id="branch3-max-input" min="1" max="100" class="admin-input" placeholder="Max Appts">
+                    <button type="button" class="btn btn-primary btn-sm" style="white-space:nowrap;" onclick="saveDoctorSchedule('branch3')">Save Time &amp; Limit</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid-2" style="margin-top:28px;">
+              <div class="card" style="background:var(--bg);">
+                <span class="section-label">2. Live Notice</span>
+                <h4>Broadcast Clinic Announcement</h4>
+                <form id="staff-notice-form" style="margin-top:12px;display:grid;gap:10px;">
+                  <select id="staff-branch" class="admin-input">
+                    <option value="branch1">Priyadarshini Nagar (Dr. Akash Chopra)</option>
+                    <option value="branch2">Shailendra Nagar (Dr. Pooja Chopra Jain)</option>
+                    <option value="branch3">Navkar Hospital (Dr. Rajesh Jain)</option>
+                  </select>
+                  <input type="text" id="staff-notice-text" class="admin-input" placeholder="e.g. Evening OPD closes at 6:45 PM today">
+                  <button type="submit" class="btn btn-primary btn-sm">Broadcast Notice</button>
+                </form>
+              </div>
+
+              <div class="card" style="background:var(--bg);">
+                <span class="section-label">3. Phone / Walk-In Entry</span>
+                <h4>Add Appointment to Live Queue</h4>
+                <form id="admin-add-booking-form" style="margin-top:12px;display:grid;gap:10px;">
+                  <div style="display:flex;gap:8px;">
+                    <select id="admin-bk-branch" class="admin-input">
+                      <option value="branch1">Dr. Akash Chopra</option>
+                      <option value="branch2">Dr. Pooja Chopra Jain</option>
+                      <option value="branch3">Dr. Rajesh Jain</option>
+                    </select>
+                    <select id="admin-bk-type" class="admin-input">
+                      <option>Phone Booking</option>
+                      <option>Walk-In</option>
+                      <option>Clinic Visit</option>
+                    </select>
+                  </div>
+                  <div style="display:flex;gap:8px;">
+                    <input type="text" id="admin-bk-name" required class="admin-input" placeholder="Patient Name">
+                    <input type="tel" id="admin-bk-phone" required class="admin-input" placeholder="Phone">
+                    <input type="text" id="admin-bk-time" class="admin-input" placeholder="Time (e.g. 7:00 PM)">
+                  </div>
+                  <button type="submit" class="btn btn-primary btn-sm">Add to Today's Queue</button>
+                </form>
+              </div>
+            </div>
+
+            <div style="margin-top:28px;">
+              <span class="section-label">4. Today's Appointment Manager</span>
+              <h3>Update Individual Patient Status</h3>
+              <div style="overflow-x:auto;margin-top:12px;">
+                <table class="pricing-table">
+                  <thead>
+                    <tr>
+                      <th>Token</th>
+                      <th>Patient</th>
+                      <th>Doctor</th>
+                      <th>Type &amp; Time</th>
+                      <th>State</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-bookings-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-bottom" style="border-top:none;padding-top:0;">
+        <span>&copy; 2026 Navkar Physiotherapy &amp; Neuro Rehab Center — Admin Panel</span>
+        <a href="live-status.html">Open Front Dashboard &rarr;</a>
+      </div>
+    </div>
+  </footer>
+  <script src="script.js"></script>
+</body>
+</html>

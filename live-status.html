@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Live Clinic Status, Queue &amp; Charges | Navkar Physiotherapy Raipur</title>
+  <title>Today's Clinic Dashboard &amp; Live Queue | Navkar Physiotherapy Raipur</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -17,6 +17,7 @@
       <div class="topbar-links">
         <a href="tel:07714066573">Priyadarshini Nagar: 077140 66573</a>
         <a href="tel:08817832221">Shailendra Nagar: 088178 32221</a>
+        <a href="admin.html" style="color:#f6a468;font-weight:600;">Admin Panel</a>
         <button id="lang-toggle" class="lang-toggle" type="button">हिन्दी</button>
       </div>
     </div>
@@ -48,20 +49,47 @@
   <div id="live-status-strip" class="live-strip"></div>
 
   <section class="page-header">
-    <div class="container">
-      <h1 data-en="Live Clinic Status & Queue Tracker" data-hi="लाइव क्लिनिक स्टेटस और कतार ट्रैकर">Live Clinic Status &amp; Queue Tracker</h1>
-      <p>Check real-time availability for all 3 specialists, current serving token, estimated wait time, and consultation charges before you leave home.</p>
+    <div class="container" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;">
+      <div>
+        <h1 data-en="Today's Live Clinic Dashboard" data-hi="आज का लाइव क्लिनिक डैशबोर्ड">Today's Live Clinic Dashboard</h1>
+        <p>Doctor-wise today's appointment data, real-time presence (Reached / Not Reached / Left), session timings, and slot capacity.</p>
+      </div>
+      <a href="admin.html" class="btn btn-outline" style="background-color:transparent;color:#ffffff;border-color:rgba(255,255,255,0.55);">Staff Admin Panel &rarr;</a>
     </div>
   </section>
 
   <main id="live-dashboard">
     <section class="section">
       <div class="container">
-        <div class="section-head">
-          <span class="section-label">Real-Time Specialist Availability</span>
-          <h2>All 3 Specialists — Live OPD Status</h2>
-          <p>Updated directly by our reception desk and doctors so you never travel to an unavailable clinic.</p>
+        <div class="queue-summary-grid" style="grid-template-columns: repeat(5, 1fr);">
+          <div class="queue-summary-card">
+            <strong id="summary-today">10</strong>
+            <span>Today's Total Appointments</span>
+          </div>
+          <div class="queue-summary-card">
+            <strong id="summary-ongoing">2</strong>
+            <span>Ongoing Now</span>
+          </div>
+          <div class="queue-summary-card">
+            <strong id="summary-next">6</strong>
+            <span>Next in Queue</span>
+          </div>
+          <div class="queue-summary-card">
+            <strong id="summary-done">2</strong>
+            <span>Completed Today</span>
+          </div>
+          <div class="queue-summary-card">
+            <strong id="summary-reached">2 / 3</strong>
+            <span>Doctors Reached</span>
+          </div>
         </div>
+
+        <div class="section-head">
+          <span class="section-label">Doctor-Wise Today's Data</span>
+          <h2>Live Status &amp; Appointments by Specialist</h2>
+          <p>Updated in real time from the Clinic Admin Panel so patients always know exact availability and queue progress.</p>
+        </div>
+
         <div class="grid-3">
           <div class="card">
             <span class="branch-badge">Priyadarshini Nagar Centre</span>
@@ -77,13 +105,17 @@
                 <span style="font-size:0.82rem;color:var(--text-muted);">BPT, MPT (Rehab) &bull; <a href="tel:07714066573" style="color:var(--primary);font-weight:600;">077140 66573</a></span>
               </div>
             </div>
-            <div class="token-box">
-              <div><strong id="branch1-token">#4</strong><span>Serving</span></div>
-              <div><strong id="branch1-next">#7</strong><span>Next</span></div>
-              <div><strong id="branch1-wait">~15 min</strong><span>Wait</span></div>
+            <div class="token-box--circles">
+              <div class="token-circle token-circle--accent"><strong id="branch1-token">#4</strong><span>Serving</span></div>
+              <div class="token-circle"><strong id="branch1-ongoing">1</strong><span>Ongoing</span></div>
+              <div class="token-circle"><strong id="branch1-next-count">2</strong><span>Next Queue</span></div>
             </div>
-            <div class="notice-banner" id="branch1-notice">Loading live clinic notice...</div>
-            <p id="branch1-updated" style="font-size:0.78rem;color:var(--text-muted);margin-top:10px;">Last updated: Just now</p>
+            <p id="branch1-timing" style="font-size:0.85rem;font-weight:600;color:var(--primary-dark);">Comes: 5:30 PM &bull; Goes: 8:30 PM</p>
+            <p id="branch1-cap" style="font-size:0.83rem;color:var(--text-secondary);margin-top:2px;">Today's Capacity: 4 / 10 (6 slots left)</p>
+            <div class="cap-bar-wrap"><div id="branch1-bar" class="cap-bar-fill" style="width:40%;"></div></div>
+            <div class="notice-banner" id="branch1-notice">Loading...</div>
+            <ul id="branch1-today-list" class="doc-today-list"></ul>
+            <p id="branch1-updated" style="font-size:0.76rem;color:var(--text-muted);margin-top:10px;">Last updated: Just now</p>
           </div>
 
           <div class="card">
@@ -100,19 +132,23 @@
                 <span style="font-size:0.82rem;color:var(--text-muted);">BPT, MPT (Neuro) &bull; <a href="tel:08817832221" style="color:var(--primary);font-weight:600;">088178 32221</a></span>
               </div>
             </div>
-            <div class="token-box">
-              <div><strong id="branch2-token">#2</strong><span>Serving</span></div>
-              <div><strong id="branch2-next">#5</strong><span>Next</span></div>
-              <div><strong id="branch2-wait">~10 min</strong><span>Wait</span></div>
+            <div class="token-box--circles">
+              <div class="token-circle token-circle--accent"><strong id="branch2-token">#2</strong><span>Serving</span></div>
+              <div class="token-circle"><strong id="branch2-ongoing">1</strong><span>Ongoing</span></div>
+              <div class="token-circle"><strong id="branch2-next-count">2</strong><span>Next Queue</span></div>
             </div>
-            <div class="notice-banner" id="branch2-notice">Loading live clinic notice...</div>
-            <p id="branch2-updated" style="font-size:0.78rem;color:var(--text-muted);margin-top:10px;">Last updated: Just now</p>
+            <p id="branch2-timing" style="font-size:0.85rem;font-weight:600;color:var(--primary-dark);">Comes: 5:00 PM &bull; Goes: 8:00 PM</p>
+            <p id="branch2-cap" style="font-size:0.83rem;color:var(--text-secondary);margin-top:2px;">Today's Capacity: 4 / 8 (4 slots left)</p>
+            <div class="cap-bar-wrap"><div id="branch2-bar" class="cap-bar-fill" style="width:50%;"></div></div>
+            <div class="notice-banner" id="branch2-notice">Loading...</div>
+            <ul id="branch2-today-list" class="doc-today-list"></ul>
+            <p id="branch2-updated" style="font-size:0.76rem;color:var(--text-muted);margin-top:10px;">Last updated: Just now</p>
           </div>
 
           <div class="card">
             <span class="branch-badge">Navkar Hospital (Brain &amp; Spine)</span>
             <div style="margin:6px 0 10px;">
-              <span id="branch3-badge" class="status-badge status-badge--open">Loading...</span>
+              <span id="branch3-badge" class="status-badge status-badge--late">Loading...</span>
             </div>
             <div class="live-doc-header">
               <div class="live-doc-avatar">
@@ -123,123 +159,48 @@
                 <span style="font-size:0.82rem;color:var(--text-muted);">M.Ch. (Neurosurgery) &bull; <a href="tel:08817832221" style="color:var(--primary);font-weight:600;">088178 32221</a></span>
               </div>
             </div>
-            <div class="token-box">
-              <div><strong id="branch3-token">#3</strong><span>Serving</span></div>
-              <div><strong id="branch3-next">#6</strong><span>Next</span></div>
-              <div><strong id="branch3-wait">~20 min</strong><span>Wait</span></div>
+            <div class="token-box--circles">
+              <div class="token-circle token-circle--accent"><strong id="branch3-token">#3</strong><span>Serving</span></div>
+              <div class="token-circle"><strong id="branch3-ongoing">0</strong><span>Ongoing</span></div>
+              <div class="token-circle"><strong id="branch3-next-count">2</strong><span>Next Queue</span></div>
             </div>
-            <div class="notice-banner" id="branch3-notice">Loading live clinic notice...</div>
-            <p id="branch3-updated" style="font-size:0.78rem;color:var(--text-muted);margin-top:10px;">Last updated: Just now</p>
+            <p id="branch3-timing" style="font-size:0.85rem;font-weight:600;color:var(--primary-dark);">Comes: 6:00 PM &bull; Goes: 8:00 PM</p>
+            <p id="branch3-cap" style="font-size:0.83rem;color:var(--text-secondary);margin-top:2px;">Today's Capacity: 2 / 6 (4 slots left)</p>
+            <div class="cap-bar-wrap"><div id="branch3-bar" class="cap-bar-fill" style="width:33%;"></div></div>
+            <div class="notice-banner" id="branch3-notice">Loading...</div>
+            <ul id="branch3-today-list" class="doc-today-list"></ul>
+            <p id="branch3-updated" style="font-size:0.76rem;color:var(--text-muted);margin-top:10px;">Last updated: Just now</p>
           </div>
         </div>
       </div>
     </section>
 
     <section class="section section-alt">
-      <div class="container grid-2" style="align-items:start;">
-        <div class="card">
-          <span class="section-label">Patient Self-Service</span>
-          <h3>Track Your Token or Phone Booking</h3>
-          <p style="margin-bottom:16px;">Enter your Token Number (e.g., <code>5</code>) or Phone Number to check your exact turn before leaving home.</p>
-          <form id="token-lookup-form" style="display:flex;gap:10px;flex-wrap:wrap;">
-            <input type="text" id="lookup-query" required placeholder="Token # (e.g. 5) or Phone (e.g. 9826100001)" style="flex:1;min-width:200px;padding:11px 14px;border:1px solid var(--border);border-radius:6px;">
-            <button type="submit" class="btn btn-primary">Check Turn</button>
-          </form>
-          <div id="token-lookup-result" class="form-status" style="margin-top:14px;"></div>
-        </div>
-
-        <div class="card">
-          <span class="section-label">Upfront Transparency</span>
-          <h3>Consultation Process &amp; Indicative Charges</h3>
-          <p style="margin-bottom:14px;">Know the diagnosis process and fees upfront—no extra trip required.</p>
-          <table class="pricing-table">
-            <thead>
-              <tr>
-                <th>Service / Visit</th>
-                <th>Duration</th>
-                <th>Process / Notes</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong>Initial Assessment</strong></td>
-                <td>45 min</td>
-                <td>Review MRI/X-Ray reports, physical &amp; neuro evaluation, rehab plan</td>
-              </tr>
-              <tr>
-                <td><strong>Standard Physiotherapy</strong></td>
-                <td>45–60 min</td>
-                <td>Manual therapy, electrotherapy, cupping / dry needling</td>
-              </tr>
-              <tr>
-                <td><strong>Robotic Neurorehab</strong></td>
-                <td>60 min</td>
-                <td>Hand robotics, MotoLIFE EVO, Bobo Balance &amp; gait trainer</td>
-              </tr>
-              <tr>
-                <td><strong>Home-Visit Session</strong></td>
-                <td>45–60 min</td>
-                <td>Raipur city limits; scheduled via <a href="contact.html" style="color:var(--primary);text-decoration:underline;">Book Appointment</a></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <section class="section">
       <div class="container">
         <div class="card">
-          <span class="section-label">Clinic Reception &amp; Doctor Desk</span>
-          <h3>Staff Live Control Panel</h3>
-          <p style="margin-bottom:16px;">Receptionists and doctors update live availability and token progress here so patients see real-time status across all pages. (Demo Staff PIN: <code>1234</code>)</p>
-
-          <form id="staff-unlock-form" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-            <input type="password" id="staff-pin" placeholder="Enter Staff PIN (1234)" required style="padding:10px 14px;border:1px solid var(--border);border-radius:6px;width:210px;">
-            <button type="submit" class="btn btn-primary btn-sm">Unlock Staff Panel</button>
-            <span id="staff-pin-error" style="display:none;color:#b91c1c;font-size:0.88rem;font-weight:600;">Invalid PIN (try 1234)</span>
-          </form>
-
-          <div id="staff-panel" style="display:none;margin-top:20px;border-top:1px solid var(--border);padding-top:20px;">
-            <div class="grid-3">
-              <div>
-                <h4>Dr. Akash Chopra (Priyadarshini)</h4>
-                <div class="staff-controls">
-                  <button type="button" class="btn btn-outline btn-sm" onclick="updateClinicStatus('branch1','open','In Clinic — Seeing Patients',15)">In Clinic</button>
-                  <button type="button" class="btn btn-outline btn-sm" onclick="updateClinicStatus('branch1','late','Running 20 min Late',25)">Running Late</button>
-                  <button type="button" class="btn btn-outline btn-sm" onclick="updateClinicStatus('branch1','closed','Doctor Left for Day — Next Slot Tomorrow',0)">Left for Day</button>
-                  <button type="button" class="btn btn-primary btn-sm" onclick="advanceToken('branch1',1)">Next Token (+1)</button>
-                </div>
-              </div>
-              <div>
-                <h4>Dr. Pooja Chopra Jain (Shailendra)</h4>
-                <div class="staff-controls">
-                  <button type="button" class="btn btn-outline btn-sm" onclick="updateClinicStatus('branch2','open','In Clinic — Seeing Patients',10)">In Clinic</button>
-                  <button type="button" class="btn btn-outline btn-sm" onclick="updateClinicStatus('branch2','late','Running 20 min Late',25)">Running Late</button>
-                  <button type="button" class="btn btn-outline btn-sm" onclick="updateClinicStatus('branch2','closed','Doctor Left for Day — Next Slot Tomorrow',0)">Left for Day</button>
-                  <button type="button" class="btn btn-primary btn-sm" onclick="advanceToken('branch2',1)">Next Token (+1)</button>
-                </div>
-              </div>
-              <div>
-                <h4>Dr. Rajesh Jain (Navkar Hospital)</h4>
-                <div class="staff-controls">
-                  <button type="button" class="btn btn-outline btn-sm" onclick="updateClinicStatus('branch3','open','In Clinic — Seeing Patients',20)">In Clinic</button>
-                  <button type="button" class="btn btn-outline btn-sm" onclick="updateClinicStatus('branch3','late','Running 20 min Late',30)">Running Late</button>
-                  <button type="button" class="btn btn-outline btn-sm" onclick="updateClinicStatus('branch3','closed','Doctor Left for Day — Next Slot Tomorrow',0)">Left for Day</button>
-                  <button type="button" class="btn btn-primary btn-sm" onclick="advanceToken('branch3',1)">Next Token (+1)</button>
-                </div>
-              </div>
-            </div>
-
-            <form id="staff-notice-form" style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap;">
-              <select id="staff-branch" style="padding:10px 14px;border:1px solid var(--border);border-radius:6px;">
-                <option value="branch1">Priyadarshini Nagar (Dr. Akash Chopra)</option>
-                <option value="branch2">Shailendra Nagar (Dr. Pooja Chopra Jain)</option>
-                <option value="branch3">Navkar Hospital (Dr. Rajesh Jain)</option>
-              </select>
-              <input type="text" id="staff-notice-text" placeholder="Post live notice for patients (e.g. Evening OPD closes at 6:45 PM today)" style="flex:1;min-width:240px;padding:10px 14px;border:1px solid var(--border);border-radius:6px;">
-              <button type="submit" class="btn btn-primary btn-sm">Broadcast Notice</button>
-            </form>
+          <span class="section-label">Live Appointment Board</span>
+          <h3>All Today's Appointments (Ongoing, Next &amp; Completed)</h3>
+          <p style="margin-bottom:16px;">Filter by doctor to inspect every scheduled patient for today.</p>
+          <div class="filter-bar" style="margin-bottom:16px;">
+            <button type="button" class="filter-btn queue-filter-btn active" data-branch="all">All Doctors</button>
+            <button type="button" class="filter-btn queue-filter-btn" data-branch="branch1">Dr. Akash Chopra</button>
+            <button type="button" class="filter-btn queue-filter-btn" data-branch="branch2">Dr. Pooja Chopra Jain</button>
+            <button type="button" class="filter-btn queue-filter-btn" data-branch="branch3">Dr. Rajesh Jain</button>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="pricing-table">
+              <thead>
+                <tr>
+                  <th>Token</th>
+                  <th>Patient</th>
+                  <th>Doctor &amp; Centre</th>
+                  <th>Visit Type</th>
+                  <th>Scheduled Time</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="live-queue-tbody"></tbody>
+            </table>
           </div>
         </div>
       </div>
@@ -269,6 +230,7 @@
             <li><a href="reviews.html">Patient Reviews</a></li>
             <li><a href="locations.html">Locations</a></li>
             <li><a href="live-status.html">Live Status</a></li>
+            <li><a href="admin.html">Admin Panel</a></li>
             <li><a href="contact.html">Book Appointment</a></li>
           </ul>
         </div>

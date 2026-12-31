@@ -31,7 +31,7 @@ if (langToggle) {
 }
 
 // =========================================================
-// Real-Time Clinic Backend State (Shared across Dashboard, Admin & Booking)
+// Real-Time Clinic Backend State (SQLite API + localStorage fallback)
 // =========================================================
 const LIVE_STORAGE_KEY = 'navkar_live_state_v4';
 const liveChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('navkar_live_channel') : null;
@@ -40,7 +40,7 @@ const defaultLiveState = {
   branch1: {
     name: 'Priyadarshini Nagar Centre',
     doctor: 'Dr. Akash Chopra',
-    status: 'open', // open | late | closed
+    status: 'open',
     statusText: 'Doctor Reached — In Clinic',
     arrivesAt: '5:30 PM',
     leavesAt: '8:30 PM',
@@ -79,43 +79,68 @@ const defaultLiveState = {
     notice: 'Doctor arriving shortly for evening Brain & Spine OPD.',
     updatedAt: 'Just now'
   },
-  bookings: [
-    { token: 3, branch: 'branch1', name: 'Deepak Verma', phone: '9826100010', type: 'Clinic Visit', time: '5:40 PM', state: 'done' },
-    { token: 4, branch: 'branch1', name: 'Kavita Sharma', phone: '9826100000', type: 'Clinic Visit', time: '6:00 PM', state: 'ongoing' },
-    { token: 5, branch: 'branch1', name: 'Ramesh Verma', phone: '9826100001', type: 'Clinic Visit', time: '6:15 PM', state: 'next' },
-    { token: 6, branch: 'branch1', name: 'Sunita Sahu', phone: '9826100002', type: 'Phone Booking', time: '6:30 PM', state: 'next' },
-    { token: 1, branch: 'branch2', name: 'Harish Tiwari', phone: '9826100011', type: 'Neuro Rehab', time: '5:15 PM', state: 'done' },
-    { token: 2, branch: 'branch2', name: 'Prakash Patel', phone: '9826100005', type: 'Robotic Rehab', time: '5:45 PM', state: 'ongoing' },
-    { token: 3, branch: 'branch2', name: 'Anil Deshmukh', phone: '9826100003', type: 'Clinic Visit', time: '6:05 PM', state: 'next' },
-    { token: 4, branch: 'branch2', name: 'Meena Tiwari', phone: '9826100004', type: 'Clinic Visit', time: '6:25 PM', state: 'next' },
-    { token: 4, branch: 'branch3', name: 'Suresh Gupta', phone: '9826100006', type: 'Spine OPD', time: '6:30 PM', state: 'next' },
-    { token: 5, branch: 'branch3', name: 'Neha Agrawal', phone: '9826100007', type: 'Neuro OPD', time: '6:50 PM', state: 'next' }
-  ]
+  bookings: [],
+  logs: []
 };
 
+let cachedState = JSON.parse(JSON.stringify(defaultLiveState));
+let backendAvailable = true;
+
 function getLiveState() {
-  const base = JSON.parse(JSON.stringify(defaultLiveState));
   try {
     const raw = localStorage.getItem(LIVE_STORAGE_KEY);
-    if (!raw) return base;
+    if (!raw) return cachedState;
     const parsed = JSON.parse(raw);
     return {
-      branch1: parsed.branch1 || base.branch1,
-      branch2: parsed.branch2 || base.branch2,
-      branch3: parsed.branch3 || base.branch3,
-      bookings: Array.isArray(parsed.bookings) ? parsed.bookings : base.bookings
+      branch1: parsed.branch1 || cachedState.branch1,
+      branch2: parsed.branch2 || cachedState.branch2,
+      branch3: parsed.branch3 || cachedState.branch3,
+      bookings: Array.isArray(parsed.bookings) ? parsed.bookings : cachedState.bookings,
+      logs: Array.isArray(parsed.logs) ? parsed.logs : cachedState.logs
     };
   } catch {
-    return base;
+    return cachedState;
   }
 }
 
-function saveLiveState(state) {
+function applyNewState(state) {
+  cachedState = state;
   localStorage.setItem(LIVE_STORAGE_KEY, JSON.stringify(state));
   if (liveChannel) liveChannel.postMessage(state);
   renderLiveStrip();
   renderLiveDashboard();
   renderAdminPanel();
+}
+
+async function syncFromBackend() {
+  try {
+    const res = await fetch('/api/state', { cache: 'no-store' });
+    if (!res.ok) throw new Error('API unavailable');
+    const data = await res.json();
+    backendAvailable = true;
+    applyNewState(data);
+  } catch {
+    backendAvailable = false;
+    renderLiveStrip();
+    renderLiveDashboard();
+    renderAdminPanel();
+  }
+}
+
+async function apiPost(url, method, payload) {
+  const res = await fetch(url, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: payload ? JSON.stringify(payload) : undefined
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    if (data.state) applyNewState(data.state);
+    throw { status: res.status, data };
+  }
+  const nextState = data.state || data;
+  if (nextState.branch1) applyNewState(nextState);
+  return data;
 }
 
 function getDotClass(status) {
@@ -194,7 +219,6 @@ function renderLiveDashboard() {
     const tokenEl = document.getElementById(`${key}-token`);
     const ongoingEl = document.getElementById(`${key}-ongoing`);
     const nextCountEl = document.getElementById(`${key}-next-count`);
-    const doneEl = document.getElementById(`${key}-done`);
     const timingEl = document.getElementById(`${key}-timing`);
     const capEl = document.getElementById(`${key}-cap`);
     const barEl = document.getElementById(`${key}-bar`);
@@ -209,7 +233,6 @@ function renderLiveDashboard() {
     if (tokenEl) tokenEl.textContent = `#${b.currentToken}`;
     if (ongoingEl) ongoingEl.textContent = `${ongoing}`;
     if (nextCountEl) nextCountEl.textContent = `${nextCount}`;
-    if (doneEl) doneEl.textContent = `${doneCount}`;
     if (timingEl) timingEl.textContent = `Comes: ${b.arrivesAt} • Goes: ${b.leavesAt}`;
     if (capEl) {
       capEl.innerHTML = slotsLeft > 0
@@ -248,7 +271,6 @@ function renderLiveDashboard() {
   if (sumDone) sumDone.textContent = totalDone;
   if (sumReached) sumReached.textContent = `${reachedCount} / 3`;
 
-  // Full Filterable Today's Appointments Table
   const queueBody = document.getElementById('live-queue-tbody');
   if (queueBody) {
     const activeFilter = document.querySelector('.queue-filter-btn.active')?.dataset.branch || 'all';
@@ -305,10 +327,10 @@ function renderAdminPanel() {
     ['branch1', 'branch2', 'branch3'].forEach((key) => {
       const b = s[key];
       s.bookings
-        .map((item, idx) => ({ ...item, idx }))
         .filter((item) => item.branch === key)
         .sort((a, c) => a.token - c.token)
         .forEach((item) => {
+          const rowId = item.id || item.token;
           rows.push(`
             <tr>
               <td><strong>#${item.token}</strong></td>
@@ -317,15 +339,32 @@ function renderAdminPanel() {
               <td>${item.type} (${item.time})</td>
               <td>${getBookingPill(item.state)}</td>
               <td style="display:flex;gap:6px;flex-wrap:wrap;">
-                <button type="button" class="btn btn-outline btn-sm" onclick="setBookingState(${item.idx},'ongoing')">Ongoing</button>
-                <button type="button" class="btn btn-outline btn-sm" onclick="setBookingState(${item.idx},'done')">Done</button>
-                <button type="button" class="btn btn-danger btn-sm" onclick="removeBooking(${item.idx})">Remove</button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="setBookingState(${rowId},'ongoing')">Ongoing</button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="setBookingState(${rowId},'done')">Done</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="removeBooking(${rowId})">Remove</button>
               </td>
             </tr>
           `);
         });
     });
     adminTbody.innerHTML = rows.join('');
+  }
+
+  const logsTbody = document.getElementById('admin-logs-tbody');
+  if (logsTbody && Array.isArray(s.logs)) {
+    logsTbody.innerHTML = s.logs.length
+      ? s.logs
+          .map(
+            (lg) => `
+          <tr>
+            <td style="white-space:nowrap;font-size:0.8rem;">${lg.createdAt}</td>
+            <td><strong>${lg.actor}</strong></td>
+            <td>${lg.action}</td>
+            <td>${lg.details}</td>
+          </tr>`
+          )
+          .join('')
+      : '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);">No recorded events yet.</td></tr>';
   }
 }
 
@@ -352,45 +391,11 @@ window.addEventListener('storage', (e) => {
   }
 });
 
-renderLiveStrip();
-renderLiveDashboard();
-renderAdminPanel();
-
-// Patient Token / Phone Lookup (live-status.html)
-const lookupForm = document.getElementById('token-lookup-form');
-const lookupResult = document.getElementById('token-lookup-result');
-if (lookupForm && lookupResult) {
-  lookupForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const q = document.getElementById('lookup-query').value.trim().replace(/^#/, '');
-    const s = getLiveState();
-    const match = s.bookings.find(
-      (b) => String(b.token) === q || b.phone.endsWith(q) || b.name.toLowerCase().includes(q.toLowerCase())
-    );
-    lookupResult.style.display = 'block';
-    if (!match) {
-      lookupResult.innerHTML = `No active token found for <strong>"${q}"</strong>. Call <a href="tel:07714066573" style="text-decoration:underline;">077140 66573</a> or <a href="contact.html" style="text-decoration:underline;">book a new slot</a>.`;
-      return;
-    }
-    const branch = s[match.branch];
-    const ahead = s.bookings.filter((x) => x.branch === match.branch && x.token < match.token && x.state !== 'done').length;
-    const estWait =
-      match.state === 'done'
-        ? 'Completed'
-        : match.state === 'ongoing'
-        ? 'Ongoing Now — Your turn!'
-        : branch.status === 'closed'
-        ? 'Doctor left for today — please reschedule'
-        : branch.status === 'late'
-        ? 'Doctor not reached yet — check back shortly'
-        : `~${ahead * branch.waitMins} mins (${ahead} patient${ahead === 1 ? '' : 's'} ahead)`;
-    lookupResult.innerHTML = `
-      <strong>Token #${match.token} — ${match.name}</strong> (${match.type})<br>
-      Doctor: <strong>${branch.doctor}</strong> (${branch.name}) &bull; ${branch.arrivesAt} – ${branch.leavesAt}<br>
-      Status: <strong>${branch.statusText}</strong> &bull; Turn: <strong>${estWait}</strong>
-    `;
-  });
-}
+// Initial backend sync + live 3s polling
+syncFromBackend();
+setInterval(() => {
+  if (backendAvailable) syncFromBackend();
+}, 3000);
 
 // Admin Unlock & Backend Actions (admin.html)
 const staffUnlockForm = document.getElementById('staff-unlock-form');
@@ -398,116 +403,70 @@ const staffPanel = document.getElementById('staff-panel');
 const staffPinError = document.getElementById('staff-pin-error');
 
 if (staffUnlockForm && staffPanel) {
-  staffUnlockForm.addEventListener('submit', (e) => {
+  staffUnlockForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const pin = document.getElementById('staff-pin').value.trim();
-    if (pin === '1234') {
+    try {
+      await apiPost('/api/admin/unlock', 'POST', { pin });
       staffUnlockForm.style.display = 'none';
       staffPanel.style.display = 'block';
       if (staffPinError) staffPinError.style.display = 'none';
-      renderAdminPanel();
-    } else if (staffPinError) {
-      staffPinError.style.display = 'block';
+      await syncFromBackend();
+    } catch {
+      if (staffPinError) staffPinError.style.display = 'block';
     }
   });
 }
 
-window.updateClinicStatus = function (branchKey, status, statusText, waitMins) {
-  const s = getLiveState();
-  s[branchKey].status = status;
-  s[branchKey].statusText = statusText;
-  if (typeof waitMins === 'number') s[branchKey].waitMins = waitMins;
-  s[branchKey].updatedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  saveLiveState(s);
+window.updateClinicStatus = async function (branchKey, status, statusText, waitMins) {
+  await apiPost('/api/admin/doctor-status', 'POST', { branch: branchKey, status, statusText, waitMins });
 };
 
-window.advanceToken = function (branchKey) {
-  const s = getLiveState();
-  const docAppts = s.bookings.filter((x) => x.branch === branchKey).sort((a, c) => a.token - c.token);
-  const ongoingIdx = docAppts.findIndex((x) => x.state === 'ongoing');
-  if (ongoingIdx !== -1) {
-    docAppts[ongoingIdx].state = 'done';
-  }
-  const nextAppt = docAppts.find((x) => x.state === 'next');
-  if (nextAppt) {
-    nextAppt.state = 'ongoing';
-    s[branchKey].currentToken = nextAppt.token;
-  }
-  s[branchKey].updatedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  saveLiveState(s);
+window.advanceToken = async function (branchKey) {
+  await apiPost('/api/admin/advance-token', 'POST', { branch: branchKey });
 };
 
-window.saveDoctorSchedule = function (branchKey) {
-  const arrives = document.getElementById(`${branchKey}-arrives-input`)?.value.trim();
-  const leaves = document.getElementById(`${branchKey}-leaves-input`)?.value.trim();
-  const maxVal = parseInt(document.getElementById(`${branchKey}-max-input`)?.value, 10);
-  const s = getLiveState();
-  if (arrives) s[branchKey].arrivesAt = arrives;
-  if (leaves) s[branchKey].leavesAt = leaves;
-  if (!Number.isNaN(maxVal) && maxVal > 0) s[branchKey].maxAppointments = maxVal;
-  s[branchKey].updatedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  saveLiveState(s);
+window.saveDoctorSchedule = async function (branchKey) {
+  const arrivesAt = document.getElementById(`${branchKey}-arrives-input`)?.value.trim();
+  const leavesAt = document.getElementById(`${branchKey}-leaves-input`)?.value.trim();
+  const maxAppointments = parseInt(document.getElementById(`${branchKey}-max-input`)?.value, 10);
+  await apiPost('/api/admin/doctor-schedule', 'POST', { branch: branchKey, arrivesAt, leavesAt, maxAppointments });
 };
 
-window.setBookingState = function (idx, newState) {
-  const s = getLiveState();
-  if (s.bookings[idx]) {
-    s.bookings[idx].state = newState;
-    if (newState === 'ongoing') {
-      s[s.bookings[idx].branch].currentToken = s.bookings[idx].token;
-    }
-    s[s.bookings[idx].branch].updatedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    saveLiveState(s);
-  }
+window.setBookingState = async function (id, state) {
+  await apiPost(`/api/bookings/${id}`, 'PATCH', { state });
 };
 
-window.removeBooking = function (idx) {
-  const s = getLiveState();
-  s.bookings.splice(idx, 1);
-  saveLiveState(s);
+window.removeBooking = async function (id) {
+  await apiPost(`/api/bookings/${id}`, 'DELETE');
 };
 
-window.resetDemoData = function () {
-  saveLiveState(JSON.parse(JSON.stringify(defaultLiveState)));
+window.resetDemoData = async function () {
+  await apiPost('/api/admin/reset', 'POST', {});
 };
 
 const staffNoticeForm = document.getElementById('staff-notice-form');
 if (staffNoticeForm) {
-  staffNoticeForm.addEventListener('submit', (e) => {
+  staffNoticeForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const branchKey = document.getElementById('staff-branch').value;
+    const branch = document.getElementById('staff-branch').value;
     const notice = document.getElementById('staff-notice-text').value.trim();
     if (!notice) return;
-    const s = getLiveState();
-    s[branchKey].notice = notice;
-    s[branchKey].updatedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    saveLiveState(s);
+    await apiPost('/api/admin/notice', 'POST', { branch, notice });
     document.getElementById('staff-notice-text').value = '';
   });
 }
 
 const adminAddForm = document.getElementById('admin-add-booking-form');
 if (adminAddForm) {
-  adminAddForm.addEventListener('submit', (e) => {
+  adminAddForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const branchKey = document.getElementById('admin-bk-branch').value;
+    const branch = document.getElementById('admin-bk-branch').value;
     const name = document.getElementById('admin-bk-name').value.trim();
     const phone = document.getElementById('admin-bk-phone').value.trim();
     const type = document.getElementById('admin-bk-type').value;
     const time = document.getElementById('admin-bk-time').value.trim() || 'Upcoming';
-    const s = getLiveState();
-    s[branchKey].lastIssuedToken += 1;
-    s.bookings.push({
-      token: s[branchKey].lastIssuedToken,
-      branch: branchKey,
-      name,
-      phone,
-      type,
-      time,
-      state: 'next'
-    });
-    s[branchKey].updatedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    saveLiveState(s);
+    await apiPost('/api/bookings', 'POST', { branch, name, phone, type, time, adminOverride: true });
     adminAddForm.reset();
   });
 }
@@ -568,59 +527,53 @@ document.querySelectorAll('.faq-question').forEach((btn) => {
   });
 });
 
-// Appointment Form Handler with Live Status Check & Token Issue (contact.html)
+// Appointment Form Handler backed by SQLite API (contact.html)
 const appointmentForm = document.getElementById('appointment-form');
 const formStatus = document.getElementById('form-status');
 
 if (appointmentForm && formStatus) {
-  appointmentForm.addEventListener('submit', (e) => {
+  appointmentForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = document.getElementById('patient-name').value.trim();
     const phoneInput = document.getElementById('patient-phone').value.trim();
     const visitType = document.getElementById('visit-type') ? document.getElementById('visit-type').value : 'Clinic Visit';
     const branchText = document.getElementById('branch').value;
+    const treatment = document.getElementById('concern') ? document.getElementById('concern').value : '';
+    const notes = document.getElementById('notes') ? document.getElementById('notes').value.trim() : '';
     const branchKey = branchText.includes('Priyadarshini') ? 'branch1' : 'branch2';
     const phone = branchKey === 'branch1' ? '077140 66573' : '088178 32221';
 
-    const s = getLiveState();
-    const branchState = s[branchKey];
-
-    if (branchState.status === 'closed') {
+    try {
+      const res = await apiPost('/api/bookings', 'POST', {
+        branch: branchKey,
+        name,
+        phone: phoneInput,
+        type: visitType,
+        treatment,
+        notes,
+        time: 'Upcoming'
+      });
+      const branchState = res.state[branchKey];
+      const ahead = res.state.bookings.filter((x) => x.branch === branchKey && x.token < res.token && x.state !== 'done').length;
       formStatus.style.display = 'block';
-      formStatus.innerHTML = `<strong>Notice for ${name}:</strong> <strong>${branchState.doctor}</strong> at <strong>${branchState.name}</strong> is currently marked <strong>"${branchState.statusText}"</strong>. Your request has been queued for the next open session. Please confirm by calling <a href="tel:${phone.replace(/\s+/g, '')}" style="text-decoration:underline;font-weight:700;">${phone}</a> before traveling.`;
-      return;
-    }
-
-    const bookedTotal = s.bookings.filter((item) => item.branch === branchKey).length;
-    const maxAppt = branchState.maxAppointments || 10;
-    if (bookedTotal >= maxAppt) {
+      formStatus.innerHTML = `
+        <strong>Confirmed &amp; Saved, ${name}!</strong> Your <strong>${visitType}</strong> at <strong>${branchState.name}</strong> is recorded in our database with <strong>Live Token #${res.token}</strong>.<br>
+        Current Status: <strong>${branchState.statusText}</strong> (~${ahead * branchState.waitMins} min wait).<br>
+        <a href="live-status.html" style="text-decoration:underline;font-weight:700;">View Today's Dashboard &rarr;</a>
+      `;
+      appointmentForm.reset();
+    } catch (err) {
+      const s = getLiveState();
+      const branchState = s[branchKey];
       formStatus.style.display = 'block';
-      formStatus.innerHTML = `<strong>Session Full for ${name}:</strong> <strong>${branchState.doctor}</strong> has reached the fixed limit of <strong>${maxAppt} appointments</strong> for today's session (${branchState.arrivesAt} – ${branchState.leavesAt}). Please call <a href="tel:${phone.replace(/\s+/g, '')}" style="text-decoration:underline;font-weight:700;">${phone}</a> for tomorrow's slot.`;
-      return;
+      if (err && err.data && err.data.error === 'DOCTOR_CLOSED') {
+        formStatus.innerHTML = `<strong>Notice for ${name}:</strong> <strong>${branchState.doctor}</strong> at <strong>${branchState.name}</strong> is currently marked <strong>"${branchState.statusText}"</strong>. Please confirm by calling <a href="tel:${phone.replace(/\s+/g, '')}" style="text-decoration:underline;font-weight:700;">${phone}</a> before traveling.`;
+      } else if (err && err.data && err.data.error === 'SESSION_FULL') {
+        formStatus.innerHTML = `<strong>Session Full for ${name}:</strong> <strong>${branchState.doctor}</strong> has reached the fixed limit of <strong>${branchState.maxAppointments} appointments</strong> (${branchState.arrivesAt} – ${branchState.leavesAt}). Please call <a href="tel:${phone.replace(/\s+/g, '')}" style="text-decoration:underline;font-weight:700;">${phone}</a> for tomorrow's slot.`;
+      } else {
+        formStatus.innerHTML = `Could not save booking. Please call <a href="tel:${phone.replace(/\s+/g, '')}" style="text-decoration:underline;font-weight:700;">${phone}</a>.`;
+      }
     }
-
-    branchState.lastIssuedToken += 1;
-    const assignedToken = branchState.lastIssuedToken;
-    branchState.updatedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    s.bookings.push({
-      token: assignedToken,
-      branch: branchKey,
-      name,
-      phone: phoneInput,
-      type: visitType,
-      time: 'Upcoming',
-      state: 'next'
-    });
-    saveLiveState(s);
-
-    const ahead = s.bookings.filter((x) => x.branch === branchKey && x.token < assignedToken && x.state !== 'done').length;
-    formStatus.style.display = 'block';
-    formStatus.innerHTML = `
-      <strong>Confirmed, ${name}!</strong> Your <strong>${visitType}</strong> at <strong>${branchState.name}</strong> is assigned <strong>Live Token #${assignedToken}</strong>.<br>
-      Current Status: <strong>${branchState.statusText}</strong> (~${ahead * branchState.waitMins} min wait).<br>
-      <a href="live-status.html" style="text-decoration:underline;font-weight:700;">View Today's Dashboard &rarr;</a>
-    `;
-    appointmentForm.reset();
   });
 }
 

@@ -201,6 +201,29 @@
                 </table>
               </div>
             </div>
+
+            <div style="margin-top:28px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+                <div>
+                  <span class="section-label">5. Database Audit Trail</span>
+                  <h3>Recorded Activity Log (SQLite Backend)</h3>
+                </div>
+                <a href="/api/export-csv" class="btn btn-primary btn-sm">Download Appointments CSV</a>
+              </div>
+              <div style="overflow-x:auto;margin-top:12px;">
+                <table class="pricing-table">
+                  <thead>
+                    <tr>
+                      <th>Time</th>
+                      <th>Actor</th>
+                      <th>Action</th>
+                      <th>Details</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-logs-tbody"></tbody>
+                </table>
+              </div>
+            </div>
           </div>
         </div>
       </div>
